@@ -1,122 +1,49 @@
-# Эмиль Mini App
+# Emil · Telegram Mini App starter
 
-Telegram Mini App для бота "Эмиль": короткий онбординг, операционный профиль пользователя и мобильная control-panel для Today / Inbox / Focus / Week / Profile.
+A Russian-language daily planner that turns a selected day into a prompt for an assistant. Run it in a browser, embed it in Telegram or reuse the TypeScript prompt builder on a server. No model key is required. The user reviews the prompt and pastes it into a chat of their choice.
 
-## Stack
+[Try the demo](https://nightyfoxy.github.io/emil-mini-app/?demo=1) · [Русский гид](docs/ru.md) · [Integration notes](docs/integration.md) · [Contributing](CONTRIBUTING.md)
 
-- Vite
-- React + TypeScript
-- Tailwind CSS v4
-- Zustand
-- Zod
-- Vitest
-- `@tma.js/sdk`
-- `@tma.js/sdk-react`
+## Try it locally
 
-## Что внутри
+Use Node.js 22.12+ and npm.
 
-- Онбординг на 12 шагов с прогрессом и детерминированной генерацией профиля.
-- Операционный профиль с `profile_json`, `llm_profile_summary`, `assistantRules[]`.
-- Экраны `Today`, `Inbox`, `Focus`, `Week`, `Profile`.
-- Storage adapter layer: `localStorage` для dev/browser и Telegram Cloud Storage при наличии WebApp API.
-- Telegram theme binding, safe-area paddings, browser dev fallback с mock WebApp.
-- Статический build для GitHub Pages.
-
-## Быстрый старт
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Локальный dev-режим работает и вне Telegram. В `import.meta.env.DEV` автоматически поднимается mock `window.Telegram.WebApp`, чтобы можно было проверять тему, профиль и Cloud Storage fallback.
+Open [the sample day](http://localhost:5173/?demo=1) on the default port. Select **План дня с ИИ** to preview a prompt. Toggle **Включить названия задач и встреч** to include titles. The demo uses an in-memory planner and resets on reload. Open [the regular app](http://localhost:5173/) to complete the five setup choices and save your own plan.
 
-## Команды
+## Use the prompt builder
 
-```bash
-npm run dev
+```ts
+import { buildBrief, formatBrief } from './src/lib/profile/brief';
+
+const brief = buildBrief(
+  '2027-01-01',
+  { priority: 'tasks', chaosSource: 'hard_to_start' },
+  { tone: 'business' },
+  [],
+);
+console.log(formatBrief(brief));
+```
+
+The versioned object contains a date, instructions and ordered entries. The default output shares scheduling times, entry types and derived preferences. Names, notes, payments, workouts and identifiers are omitted. Titles require explicit opt-in. The app does not call an AI service, operate a bot or deliver scheduled notifications.
+
+## Verify and deploy
+
+```sh
 npm run typecheck
-npm run test
+npm test
 npm run build
+npm run preview
 ```
 
-## Режимы запуска
+For GitHub Pages, select GitHub Actions under Settings → Pages. The existing deploy workflow builds the project under the repository path on main. Append `?demo=1` to the deployment URL for a sample day or `?date=2027-01-01` to open a date.
 
-### Browser dev mode
+See [integration notes](docs/integration.md) before deploying for multiple users.
 
-1. Запустите `npm run dev`.
-2. Откройте локальный URL Vite.
-3. Приложение автоматически включит Telegram mock и demo-state.
+## License
 
-### Telegram mode
-
-1. Задеплойте frontend на GitHub Pages.
-2. Возьмите итоговый Pages URL, например `https://<user>.github.io/<repo>/`.
-3. В BotFather откройте настройки Mini App для бота и укажите этот URL как Mini App URL.
-4. Откройте Mini App внутри Telegram. Если WebApp API доступен, приложение возьмёт theme params, safe areas и попытается использовать Telegram Cloud Storage.
-
-## GitHub Pages
-
-Workflow уже добавлен в `.github/workflows/deploy-pages.yml`.
-
-Что важно:
-
-- `vite.config.ts` автоматически ставит `base` из `GITHUB_REPOSITORY` внутри GitHub Actions.
-- Для публикации нужен включённый Pages source: `GitHub Actions`.
-
-### Как подключить Pages
-
-1. Создайте GitHub repository.
-2. Запушьте код в `main`.
-3. В GitHub откройте `Settings -> Pages`.
-4. В `Build and deployment` выберите `Source: GitHub Actions`.
-5. Дождитесь успешного workflow `Deploy GitHub Pages`.
-
-## Структура
-
-```text
-src/
-  app/
-  components/
-  features/
-  lib/
-  test/
-  types/
-```
-
-## Профиль пользователя
-
-Профиль валидируется через Zod schema `src/lib/profile/schemas.ts`.
-
-Основные поля:
-
-- `profileVersion`
-- `displayName`
-- `goals`
-- `chaosSources`
-- `planningStyle`
-- `dailyPriorityCapacity`
-- `energyPattern`
-- `accountabilityStyle`
-- `mainBlockers`
-- `preferredOutputFormats`
-- `reminderTime`
-- `avoidPhrases`
-- `startHelps`
-- `assistantRules`
-- `llmProfileSummary`
-- `createdAt`
-- `updatedAt`
-
-## Деплой вручную, если GitHub уже есть
-
-```bash
-git init
-git checkout -b main
-git add .
-git commit -m "Build Emil Telegram Mini App"
-git remote add origin https://github.com/<USER>/<REPO>.git
-git push -u origin main
-```
-
-После этого включите Pages через GitHub Actions и используйте URL вида `https://<USER>.github.io/<REPO>/`.
+[MIT](LICENSE) © 2027 NightyFoxy. Third-party dependencies retain their respective licenses.

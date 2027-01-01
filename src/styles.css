@@ -46,3 +46,7 @@ textarea {
 #root {
   min-height: 100vh;
 }
+
+:root[data-scheme='dark'] :is(.bg-white, .bg-white\/80) {
+  background: var(--tg-section-bg-color);
+}
