@@ -2,7 +2,7 @@
 
 A Russian-language daily planner that turns a selected day into a prompt for an assistant. Run it in a browser, embed it in Telegram or reuse the TypeScript prompt builder on a server. No model key is required. The user reviews the prompt and pastes it into a chat of their choice.
 
-[Русский гид](docs/ru.md) · [Integration notes](docs/integration.md) · [Contributing](CONTRIBUTING.md)
+[Try the demo](https://nightyfoxy.github.io/emil-mini-app/?demo=1) · [Русский гид](docs/ru.md) · [Integration notes](docs/integration.md) · [Contributing](CONTRIBUTING.md)
 
 ## Try it locally
 
@@ -42,4 +42,8 @@ npm run preview
 
 For GitHub Pages, select GitHub Actions under Settings → Pages. The existing deploy workflow builds the project under the repository path on main. Append `?demo=1` to the deployment URL for a sample day or `?date=2027-01-01` to open a date.
 
-See [integration notes](docs/integration.md) before deploying for multiple users. A public repository alone does not grant redistribution rights. The owner should confirm rights and select a license before distributing this as an open-source template.
+See [integration notes](docs/integration.md) before deploying for multiple users.
+
+## License
+
+[MIT](LICENSE) © 2027 NightyFoxy. Third-party dependencies retain their respective licenses.
