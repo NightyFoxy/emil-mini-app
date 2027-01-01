@@ -9,6 +9,7 @@ import type {
 } from '@/types/models';
 
 export interface PlannerRepository {
+  reset(userId: string): Promise<void>;
   getState(userId: string): Promise<PlannerState>;
   getItems(userId: string, query?: PlannerQuery): Promise<PlannerItem[]>;
   createItem(userId: string, item: PlannerItemInput, source: 'bot' | 'miniapp'): Promise<PlannerItem>;

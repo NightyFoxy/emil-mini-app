@@ -1,3 +1,4 @@
+import { AssistantBrief } from '@/features/assistant/AssistantBrief';
 import {
   addDays,
   endOfMonth,
@@ -33,7 +34,7 @@ function streakCount(dates: string[]) {
   let current = new Date();
   let streak = 0;
   for (const date of unique) {
-    const compare = current.toISOString().slice(0, 10);
+    const compare = format(current, 'yyyy-MM-dd');
     if (date === compare) {
       streak += 1;
       current.setDate(current.getDate() - 1);
@@ -79,6 +80,8 @@ export function CalendarScreen() {
           Настройки
         </button>
       </div>
+
+      <AssistantBrief key={selectedDate} />
 
       <Card className="space-y-4">
         <div className="grid grid-cols-7 gap-2 text-center text-xs text-[var(--tg-hint-color)]">

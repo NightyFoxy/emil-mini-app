@@ -1,3 +1,4 @@
+import { demoMode, standalone } from '@/lib/demo';
 import { useEffect } from 'react';
 
 import { useAppStore } from './store';
@@ -48,6 +49,10 @@ function AppBody() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-[calc(92px+env(safe-area-inset-bottom))] pt-[calc(16px+env(safe-area-inset-top))]">
       <main className="flex-1">
+        {demoMode && <div className="mb-3 rounded-2xl bg-teal-100 px-4 py-3 text-sm text-teal-950">
+          <strong>Демо</strong> · Данные исчезнут при перезагрузке.
+          {!standalone && <a className="ml-2 underline" href={window.location.pathname}>Выйти</a>}
+        </div>}
         <CalendarScreen />
       </main>
 

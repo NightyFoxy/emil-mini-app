@@ -1,3 +1,4 @@
+import { addDays, format } from 'date-fns';
 import { useState } from 'react';
 
 import { useAppStore } from '@/app/store';
@@ -23,8 +24,8 @@ export function CaptureScreen() {
   const [category, setCategory] = useState('Еда');
   const [duration, setDuration] = useState('');
 
-  const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
 
   return (
     <Screen title="Добавить" subtitle="Быстрое добавление в общий план">

@@ -1,3 +1,5 @@
+import { demoMode } from '@/lib/demo';
+import { format, isMatch } from 'date-fns';
 import { create } from 'zustand';
 
 import { createStorageAdapter } from '@/lib/storage';
@@ -14,19 +16,19 @@ import type {
   SetupAnswers,
   ToneOption,
 } from '@/types/models';
-import { createDemoShellState, demoCheckins, demoPlannerItems, demoReminderSettings, demoSetupAnswers, createEmptyShellState } from './seed';
+import { createDemoShellState, demoCheckins, demoPlannerItems, demoReminderSettings, createEmptyShellState } from './seed';
 
 const shellStorage = createStorageAdapter();
 const currentUserId = 'demo-user';
 
 function todayString() {
-  return new Date().toISOString().slice(0, 10);
+  return format(new Date(), 'yyyy-MM-dd');
 }
 
 function parseDeepLinkedDate() {
   const params = new URLSearchParams(window.location.search);
   const date = params.get('date');
-  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) && isMatch(date, 'yyyy-MM-dd') ? date : null;
 }
 
 function normalizeShell(snapshot: unknown): AppShellState | null {
@@ -87,6 +89,20 @@ async function persistShell(state: AppStore) {
   await shellStorage.save(snapshot);
 }
 
+// Share a single seed operation across React StrictMode mounts.
+let seedPromise: Promise<void> | undefined;
+async function seedDemo() {
+  const repository = getPlannerRepository();
+  const date = todayString();
+  for (const item of demoPlannerItems) {
+    await repository.createItem(currentUserId, { ...item, date }, item.source);
+  }
+  for (const checkin of demoCheckins) {
+    await repository.recordCheckin(currentUserId, { ...checkin, date });
+  }
+  await repository.updateReminderSettings(currentUserId, demoReminderSettings);
+}
+
 export const useAppStore = create<AppStore>((set, get) => ({
   ...createEmptyShellState(),
   initialized: false,
@@ -100,37 +116,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   async loadApp() {
+    if (demoMode) await (seedPromise ??= seedDemo());
     const shell = normalizeShell(await shellStorage.load());
     const plannerRepository = getPlannerRepository();
-    let plannerState = await plannerRepository.getState(currentUserId);
-
-    if (import.meta.env.DEV && plannerState.items.length === 0) {
-      for (const item of demoPlannerItems) {
-        await plannerRepository.createItem(currentUserId, item, item.source);
-      }
-      for (const checkin of demoCheckins) {
-        await plannerRepository.recordCheckin(currentUserId, {
-          date: checkin.date,
-          type: checkin.type,
-          response: checkin.response,
-          completed: checkin.completed,
-        });
-      }
-      await plannerRepository.updateReminderSettings(currentUserId, demoReminderSettings);
-      plannerState = await plannerRepository.getState(currentUserId);
-    }
-
-    const deepLinkDate = parseDeepLinkedDate();
-    const baseShell = shell ?? (import.meta.env.DEV ? createDemoShellState() : createEmptyShellState());
-    const fallbackSetup = import.meta.env.DEV && !shell ? demoSetupAnswers : null;
-    const fallbackProfile = import.meta.env.DEV && !shell ? buildSetupProfile(demoSetupAnswers, new Date('2026-03-10T08:00:00.000Z')) : null;
-
+    const plannerState = await plannerRepository.getState(currentUserId);
+    const baseShell = shell ?? (demoMode ? createDemoShellState() : createEmptyShellState());
     set({
       ...baseShell,
-      setupAnswers: baseShell.setupAnswers ?? fallbackSetup,
-      profile: baseShell.profile ?? fallbackProfile,
-      setupCompleted: baseShell.setupCompleted || Boolean(fallbackProfile),
-      selectedDate: deepLinkDate ?? baseShell.selectedDate ?? todayString(),
+      selectedDate: parseDeepLinkedDate() ?? (shell ? shell.selectedDate : todayString()),
       plannerItems: plannerState.items,
       dailyCheckins: plannerState.checkins,
       reminderSettings: plannerState.reminderSettings,
@@ -207,7 +200,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
     const nextDay = new Date(`${task.date}T00:00:00`);
     nextDay.setDate(nextDay.getDate() + 1);
-    const date = nextDay.toISOString().slice(0, 10);
+    const date = format(nextDay, 'yyyy-MM-dd');
     await getPlannerRepository().updateItem(currentUserId, taskId, { date, status: 'moved' });
     await get().reloadPlanner();
   },
@@ -248,14 +241,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   async resetAllData() {
-    const plannerRepository = getPlannerRepository();
-    await plannerRepository.updateReminderSettings(currentUserId, {
-      reminder: 'off',
-      tone: 'calm',
-      expensesEnabled: false,
-      workoutsEnabled: false,
-    });
-    window.localStorage.clear();
+    await getPlannerRepository().reset(currentUserId);
+    await shellStorage.save(createEmptyShellState());
     set({
       ...createEmptyShellState(),
       initialized: true,

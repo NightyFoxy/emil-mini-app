@@ -1,3 +1,4 @@
+import { demoMode } from '@/lib/demo';
 import type {
   DailyCheckin,
   PlannerItem,
@@ -6,6 +7,7 @@ import type {
 } from '@/types/models';
 import type { PlannerRepository } from './repository';
 
+const demoData = new Map<string, string>();
 const STORAGE_KEY_PREFIX = 'emil-planner-state:';
 
 function defaultReminderSettings(): ReminderSettings {
@@ -30,7 +32,7 @@ function storageKey(userId: string) {
 }
 
 function readState(userId: string): PlannerState {
-  const raw = window.localStorage.getItem(storageKey(userId));
+  const raw = demoMode ? demoData.get(userId) : window.localStorage.getItem(storageKey(userId));
   if (!raw) {
     return emptyPlannerState();
   }
@@ -51,11 +53,20 @@ function readState(userId: string): PlannerState {
 }
 
 function writeState(userId: string, state: PlannerState) {
+  if (demoMode) {
+    demoData.set(userId, JSON.stringify(state));
+    return;
+  }
   window.localStorage.setItem(storageKey(userId), JSON.stringify(state));
 }
 
 export function createLocalPlannerRepository(): PlannerRepository {
   return {
+    async reset(userId) {
+      if (demoMode) demoData.delete(userId);
+      else window.localStorage.removeItem(storageKey(userId));
+    },
+
     async getState(userId) {
       return readState(userId);
     },
